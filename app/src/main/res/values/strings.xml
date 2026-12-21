@@ -1,19 +1,9 @@
 <resources>
     <string name="app_name">Danish Fun</string>
     <string name="nav_play">Play</string>
-    <string name="nav_hygge">Hygge</string>
     <string name="nav_wheel">Wheel</string>
     <string name="nav_laughs">Laughs</string>
     <string name="nav_trophies">Trophies</string>
-    <string name="hygge_title">Hygge Mood Generator</string>
-    <string name="hygge_subtitle">Craft a cozy Danish ritual with activities, warm drinks, and Nordic sounds.</string>
-    <string name="hygge_generate">Generate Hygge Mood</string>
-    <string name="hygge_surprise">Surprise Me</string>
-    <string name="hygge_candle_mode">Candle Glow</string>
-    <string name="hygge_save">Save Ritual</string>
-    <string name="hygge_saved">Saved</string>
-    <string name="hygge_share">Share Ritual</string>
-    <string name="cd_hygge_art">Warm candlelit Danish hygge evening with steaming mug and knit blanket</string>
     <string name="hero_kicker">POCKET ARCADE</string>
     <string name="hero_title">Danish Fun</string>
     <string name="hero_subtitle">Tap fast, think sharp, spin bold, laugh loud.</string>

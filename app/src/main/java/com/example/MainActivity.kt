@@ -27,12 +27,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.SentimentSatisfiedAlt
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.SentimentVerySatisfied
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
@@ -46,29 +44,41 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.FunTab
 import com.example.data.MiniGameId
 import com.example.ui.FunViewModel
+import com.example.ui.auth.AuthScreen
+import com.example.ui.auth.signOutFromFirebase
 import com.example.ui.games.ColorClashGame
 import com.example.ui.games.MemoryFlipGame
 import com.example.ui.games.QuickQuizGame
 import com.example.ui.games.TapBlitzGame
-import com.example.ui.screens.HyggeScreen
 import com.example.ui.screens.LaughsScreen
 import com.example.ui.screens.PlayScreen
 import com.example.ui.screens.TrophiesScreen
 import com.example.ui.screens.WheelScreen
 import com.example.ui.theme.CoralPrimary
 import com.example.ui.theme.DanishFunTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 
 private data class NavDestination(
     val tab: FunTab,
@@ -85,13 +95,6 @@ private val Destinations = listOf(
         selectedIcon = Icons.Rounded.SportsEsports,
         unselectedIcon = Icons.Outlined.SportsEsports,
         testTag = "nav_play",
-    ),
-    NavDestination(
-        tab = FunTab.HYGGE,
-        labelRes = R.string.nav_hygge,
-        selectedIcon = Icons.Rounded.LocalCafe,
-        unselectedIcon = Icons.Outlined.LocalCafe,
-        testTag = "nav_hygge",
     ),
     NavDestination(
         tab = FunTab.WHEEL,
@@ -121,16 +124,55 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val viewModel: FunViewModel = viewModel()
-            val stats by viewModel.stats.collectAsStateWithLifecycle()
-            val systemDark = isSystemInDarkTheme()
-            val isDark = stats.darkModeOverride ?: systemDark
+            val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+            val credentialManager = remember(context) { CredentialManager.create(context) }
+            val auth = remember { Firebase.auth }
+            var currentUser by remember { mutableStateOf(auth.currentUser) }
 
-            DanishFunTheme(darkTheme = isDark) {
-                DanishFunApp(
-                    viewModel = viewModel,
-                    isDark = isDark,
-                )
+            DisposableEffect(auth) {
+                val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                    currentUser = firebaseAuth.currentUser
+                }
+                auth.addAuthStateListener(listener)
+                onDispose { auth.removeAuthStateListener(listener) }
+            }
+
+            val systemDark = isSystemInDarkTheme()
+            val user = currentUser
+
+            if (user == null) {
+                DanishFunTheme(darkTheme = systemDark) {
+                    AuthScreen(
+                        onAuthSuccess = { currentUser = auth.currentUser },
+                    )
+                }
+            } else {
+                key(user.uid) {
+                    val viewModel: FunViewModel = viewModel(
+                        key = user.uid,
+                        factory = FunViewModel.factory(context, user.uid),
+                    )
+                    val stats by viewModel.stats.collectAsStateWithLifecycle()
+                    val isDark = stats.darkModeOverride ?: systemDark
+                    val displayName = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: user.email?.substringBefore("@")
+                        ?: "Danish Player"
+
+                    DanishFunTheme(darkTheme = isDark) {
+                        DanishFunApp(
+                            viewModel = viewModel,
+                            userDisplayName = displayName,
+                            isDark = isDark,
+                            onSignOut = {
+                                signOutFromFirebase(
+                                    credentialManager = credentialManager,
+                                    scope = scope,
+                                )
+                            },
+                        )
+                    }
+                }
             }
         }
     }
@@ -139,20 +181,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DanishFunApp(
     viewModel: FunViewModel,
+    userDisplayName: String,
     isDark: Boolean,
+    onSignOut: () -> Unit,
 ) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val recentSessions by viewModel.recentSessions.collectAsStateWithLifecycle()
+    val cloudError by viewModel.cloudError.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val activeGame by viewModel.activeGame.collectAsStateWithLifecycle()
     val sparkIndex by viewModel.dailySparkIndex.collectAsStateWithLifecycle()
     val laughCategory by viewModel.laughCategory.collectAsStateWithLifecycle()
     val deckItems by viewModel.deckItems.collectAsStateWithLifecycle()
     val selectedPresetId by viewModel.selectedWheelPresetId.collectAsStateWithLifecycle()
-    val hyggeWeather by viewModel.hyggeWeather.collectAsStateWithLifecycle()
-    val hyggeCompany by viewModel.hyggeCompany.collectAsStateWithLifecycle()
-    val hyggeEnergy by viewModel.hyggeEnergy.collectAsStateWithLifecycle()
-    val currentRitual by viewModel.currentRitual.collectAsStateWithLifecycle()
-    val candleGlowEnabled by viewModel.candleGlowEnabled.collectAsStateWithLifecycle()
 
     AnimatedContent(
         targetState = activeGame,
@@ -225,28 +266,7 @@ private fun DanishFunApp(
                                     isDark = isDark,
                                     onToggleTheme = { viewModel.toggleThemeMode(isDark) },
                                     onOpenGame = viewModel::openGame,
-                                    onOpenHygge = { viewModel.selectTab(FunTab.HYGGE) },
                                     onNextSpark = viewModel::nextDailySpark,
-                                )
-                                FunTab.HYGGE -> HyggeScreen(
-                                    selectedWeather = hyggeWeather,
-                                    selectedCompany = hyggeCompany,
-                                    selectedEnergy = hyggeEnergy,
-                                    ritual = currentRitual,
-                                    savedKeys = stats.savedHyggeKeys,
-                                    ritualsCreated = stats.hyggeRitualsCreated,
-                                    candleGlowEnabled = candleGlowEnabled,
-                                    hapticsEnabled = stats.hapticsEnabled,
-                                    onSelectWeather = viewModel::selectHyggeWeather,
-                                    onSelectCompany = viewModel::selectHyggeCompany,
-                                    onSelectEnergy = viewModel::selectHyggeEnergy,
-                                    onGenerate = viewModel::generateHyggeRitual,
-                                    onRerollActivity = viewModel::rerollHyggeActivity,
-                                    onRerollDrink = viewModel::rerollHyggeDrink,
-                                    onRerollPlaylist = viewModel::rerollHyggePlaylist,
-                                    onToggleSave = viewModel::toggleSavedHygge,
-                                    onLoadSaved = viewModel::loadSavedRitual,
-                                    onToggleCandleGlow = viewModel::toggleCandleGlow,
                                 )
                                 FunTab.WHEEL -> WheelScreen(
                                     selectedPresetId = selectedPresetId,
@@ -268,6 +288,11 @@ private fun DanishFunApp(
                                 )
                                 FunTab.TROPHIES -> TrophiesScreen(
                                     stats = stats,
+                                    userDisplayName = userDisplayName,
+                                    recentSessions = recentSessions,
+                                    cloudError = cloudError,
+                                    onDismissError = viewModel::clearCloudError,
+                                    onSignOut = onSignOut,
                                     isDark = isDark,
                                     onToggleHaptics = viewModel::setHapticsEnabled,
                                     onToggleTheme = { viewModel.toggleThemeMode(isDark) },

@@ -2,7 +2,6 @@ package com.example.data
 
 enum class FunTab {
     PLAY,
-    HYGGE,
     WHEEL,
     LAUGHS,
     TROPHIES,
@@ -67,9 +66,7 @@ data class FunStats(
     val bestQuizScore: Int = 0,
     val bestColorClash: Int = 0,
     val totalSpins: Int = 0,
-    val hyggeRitualsCreated: Int = 0,
     val favoriteLaughIds: Set<String> = emptySet(),
-    val savedHyggeKeys: Set<String> = emptySet(),
     val customWheelItems: List<String> = listOf(
         "Order pizza",
         "Watch a comedy",

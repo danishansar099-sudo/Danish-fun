@@ -65,8 +65,6 @@ import com.example.data.MiniGameId
 import com.example.ui.components.StatPill
 import com.example.ui.theme.BerryAccent
 import com.example.ui.theme.CoralPrimary
-import com.example.ui.theme.HyggeAmber
-import com.example.ui.theme.HyggeEspresso
 import com.example.ui.theme.MarigoldTertiary
 import com.example.ui.theme.TurquoiseSecondary
 
@@ -77,7 +75,6 @@ fun PlayScreen(
     isDark: Boolean,
     onToggleTheme: () -> Unit,
     onOpenGame: (MiniGameId) -> Unit,
-    onOpenHygge: () -> Unit,
     onNextSpark: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -301,86 +298,6 @@ fun PlayScreen(
                     onClick = { onOpenGame(MiniGameId.COLOR_CLASH) },
                     modifier = Modifier.weight(1f),
                 )
-            }
-        }
-
-        // Featured Hygge Mood Generator Shortcut
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(112.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .clickable(onClick = onOpenHygge)
-                    .testTag("home_hygge_banner"),
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_hygge_cozy_1797867533043),
-                    contentDescription = stringResource(R.string.cd_hygge_art),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to HyggeEspresso.copy(alpha = 0.88f),
-                                    0.62f to HyggeEspresso.copy(alpha = 0.56f),
-                                    1.0f to Color.Transparent,
-                                ),
-                            ),
-                        ),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Surface(
-                            shape = RoundedCornerShape(100.dp),
-                            color = HyggeAmber,
-                        ) {
-                            Text(
-                                text = "NEW • COZY MODE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.hygge_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = "Activities, warm drinks & Nordic playlists",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.88f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Open Hygge Mood Generator",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
             }
         }
 

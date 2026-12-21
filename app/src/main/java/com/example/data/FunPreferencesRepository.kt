@@ -25,9 +25,7 @@ class FunPreferencesRepository(private val context: Context) {
         val BEST_QUIZ_SCORE = intPreferencesKey("best_quiz_score")
         val BEST_COLOR_CLASH = intPreferencesKey("best_color_clash")
         val TOTAL_SPINS = intPreferencesKey("total_spins")
-        val HYGGE_RITUALS = intPreferencesKey("hygge_rituals_created")
         val FAVORITE_LAUGHS = stringSetPreferencesKey("favorite_laughs")
-        val SAVED_HYGGE = stringSetPreferencesKey("saved_hygge_keys")
         val CUSTOM_WHEEL = stringPreferencesKey("custom_wheel_items")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val DARK_MODE_OVERRIDE = stringPreferencesKey("dark_mode_override")
@@ -55,9 +53,7 @@ class FunPreferencesRepository(private val context: Context) {
             bestQuizScore = prefs[Keys.BEST_QUIZ_SCORE] ?: 0,
             bestColorClash = prefs[Keys.BEST_COLOR_CLASH] ?: 0,
             totalSpins = prefs[Keys.TOTAL_SPINS] ?: 0,
-            hyggeRitualsCreated = prefs[Keys.HYGGE_RITUALS] ?: 0,
             favoriteLaughIds = prefs[Keys.FAVORITE_LAUGHS] ?: emptySet(),
-            savedHyggeKeys = prefs[Keys.SAVED_HYGGE] ?: emptySet(),
             customWheelItems = wheelItems,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             darkModeOverride = darkOverride,
@@ -117,27 +113,6 @@ class FunPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun recordHyggeGenerated() {
-        val today = System.currentTimeMillis() / MILLIS_PER_DAY
-        context.funDataStore.edit { prefs ->
-            prefs[Keys.HYGGE_RITUALS] = (prefs[Keys.HYGGE_RITUALS] ?: 0) + 1
-            prefs[Keys.TOTAL_XP] = (prefs[Keys.TOTAL_XP] ?: 0) + 15
-            updateStreak(prefs, today)
-        }
-    }
-
-    suspend fun toggleSavedHygge(key: String) {
-        context.funDataStore.edit { prefs ->
-            val current = (prefs[Keys.SAVED_HYGGE] ?: emptySet()).toMutableSet()
-            if (current.contains(key)) {
-                current.remove(key)
-            } else {
-                current.add(key)
-            }
-            prefs[Keys.SAVED_HYGGE] = current
-        }
-    }
-
     suspend fun saveCustomWheelItems(items: List<String>) {
         context.funDataStore.edit { prefs ->
             prefs[Keys.CUSTOM_WHEEL] = items.joinToString(WHEEL_SEPARATOR)
@@ -165,7 +140,6 @@ class FunPreferencesRepository(private val context: Context) {
             prefs[Keys.BEST_QUIZ_SCORE] = 0
             prefs[Keys.BEST_COLOR_CLASH] = 0
             prefs[Keys.TOTAL_SPINS] = 0
-            prefs[Keys.HYGGE_RITUALS] = 0
             prefs[Keys.STREAK] = 1
         }
     }

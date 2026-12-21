@@ -442,12 +442,5 @@ object FunContent {
             unlocked = stats.gamesPlayed >= 10,
             progressText = "${stats.gamesPlayed.coerceAtMost(10)}/10",
         ),
-        AchievementBadge(
-            id = "hygge_host",
-            title = "Hygge Host",
-            description = "Generate 3 cozy Danish hygge rituals.",
-            unlocked = stats.hyggeRitualsCreated >= 3,
-            progressText = "${stats.hyggeRitualsCreated.coerceAtMost(3)}/3",
-        ),
     )
 }

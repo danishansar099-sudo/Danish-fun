@@ -19,18 +19,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -56,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.FunContent
 import com.example.data.FunStats
+import com.example.data.GameSession
+import com.example.data.MiniGameId
 import com.example.ui.theme.BerryAccent
 import com.example.ui.theme.CoralPrimary
 import com.example.ui.theme.DangerCrimson
@@ -66,6 +75,11 @@ import com.example.ui.theme.TurquoiseSecondary
 @Composable
 fun TrophiesScreen(
     stats: FunStats,
+    userDisplayName: String,
+    recentSessions: List<GameSession>,
+    cloudError: String?,
+    onDismissError: () -> Unit,
+    onSignOut: () -> Unit,
     isDark: Boolean,
     onToggleHaptics: (Boolean) -> Unit,
     onToggleTheme: () -> Unit,
@@ -152,6 +166,81 @@ fun TrophiesScreen(
                         Text(
                             text = "${stats.gamesPlayed} rounds • $unlockedCount/${badges.size} badges",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Cloud Error Banner
+        if (cloudError != null) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().testTag("cloud_error_banner"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = DangerCrimson.copy(alpha = 0.12f),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = DangerCrimson,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = cloudError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = DangerCrimson,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = onDismissError) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Dismiss cloud error",
+                                tint = DangerCrimson,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Signed-in Cloud Sync Pill
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = TurquoiseSecondary.copy(alpha = 0.12f),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CloudDone,
+                        contentDescription = "Cloud sync active",
+                        tint = TurquoiseSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Synced as $userDisplayName",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Scores, badges & preferences backed up",
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -248,6 +337,80 @@ fun TrophiesScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = if (badge.unlocked) MintSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+        }
+
+        // Recent Rounds
+        if (recentSessions.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = TurquoiseSecondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Text(
+                        text = "Recent Rounds",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
+            items(recentSessions.take(8), key = { "session_${it.id}" }) { session ->
+                val game = session.safeMiniGameId()
+                val label = when (game) {
+                    MiniGameId.TAP_BLITZ -> "Tap Blitz"
+                    MiniGameId.MEMORY_FLIP -> "Memory Flip"
+                    MiniGameId.QUICK_QUIZ -> "Quick Quiz"
+                    MiniGameId.COLOR_CLASH -> "Color Clash"
+                }
+                val scoreText = when (game) {
+                    MiniGameId.MEMORY_FLIP -> "${session.score} moves"
+                    MiniGameId.QUICK_QUIZ -> "${session.score}/10"
+                    else -> "${session.score} pts"
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = scoreText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = MarigoldTertiary.copy(alpha = 0.25f),
+                        ) {
+                            Text(
+                                text = "+${session.xpEarned} XP",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -359,6 +522,24 @@ fun TrophiesScreen(
                 Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.action_reset_stats))
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onSignOut,
+                shape = RoundedCornerShape(100.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerCrimson),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("sign_out_button"),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Sign Out")
             }
             Spacer(modifier = Modifier.height(16.dp))
         }

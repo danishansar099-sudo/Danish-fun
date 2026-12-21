@@ -359,27 +359,3 @@ fun shareLaughText(context: Context, prompt: String, reveal: String) {
     }
     context.startActivity(Intent.createChooser(intent, context.getString(R.string.action_share)))
 }
-
-fun shareHyggeRitual(context: Context, ritual: com.example.data.HyggeRitual) {
-    val tracks = ritual.playlist.tracks.joinToString("\n") { "  • ${it.title} — ${it.artist}" }
-    val ingredients = ritual.drink.ingredients.joinToString("\n") { "  • $it" }
-    val text = buildString {
-        appendLine("My Hygge Mood Ritual (${ritual.weather.label} • ${ritual.company.label})")
-        appendLine()
-        appendLine("Activity: ${ritual.activity.englishTitle} (${ritual.activity.danishName})")
-        appendLine(ritual.activity.description)
-        appendLine()
-        appendLine("Warm Drink: ${ritual.drink.name} (${ritual.drink.prepTime})")
-        appendLine(ingredients)
-        appendLine()
-        appendLine("Playlist: ${ritual.playlist.title} [${ritual.playlist.vibeTag}]")
-        appendLine(tracks)
-        appendLine()
-        append("— Crafted in Danish Fun")
-    }
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    context.startActivity(Intent.createChooser(intent, context.getString(R.string.hygge_share)))
-}

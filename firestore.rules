@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() <= 60 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000 &&
+             data.bestTapBlitz is int && data.bestTapBlitz >= 0 && data.bestTapBlitz <= 10000 &&
+             data.bestMemoryMoves is int && data.bestMemoryMoves >= 0 && data.bestMemoryMoves <= 1000 &&
+             data.bestQuizScore is int && data.bestQuizScore >= 0 && data.bestQuizScore <= 10 &&
+             data.bestColorClash is int && data.bestColorClash >= 0 && data.bestColorClash <= 10000 &&
+             data.totalSpins is int && data.totalSpins >= 0 && data.totalSpins <= 1000000 &&
+             data.currentStreak is int && data.currentStreak >= 1 && data.currentStreak <= 10000 &&
+             data.lastActiveDayEpoch is int && data.lastActiveDayEpoch >= 0 &&
+             data.favoriteLaughIds is list && data.favoriteLaughIds.size() <= 100 &&
+             (data.favoriteLaughIds.size() == 0 || data.favoriteLaughIds[0] is string) &&
+             data.customWheelItems is list && data.customWheelItems.size() <= 12 &&
+             (data.customWheelItems.size() == 0 || data.customWheelItems[0] is string) &&
+             data.hapticsEnabled is bool &&
+             data.darkModeOverride is string &&
+             data.darkModeOverride in ['system', 'light', 'dark'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameSession(data) {
+      return data.gameId is string &&
+             data.gameId in ['TAP_BLITZ', 'MEMORY_FLIP', 'QUICK_QUIZ', 'COLOR_CLASH'] &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- /users/{userId} : Private Cloud-Synced Arcade Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'totalXp', 'gamesPlayed',
+                         'bestTapBlitz', 'bestMemoryMoves', 'bestQuizScore',
+                         'bestColorClash', 'totalSpins', 'currentStreak',
+                         'lastActiveDayEpoch', 'favoriteLaughIds', 'customWheelItems',
+                         'hapticsEnabled', 'darkModeOverride', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'totalXp', 'gamesPlayed',
+                         'bestTapBlitz', 'bestMemoryMoves', 'bestQuizScore',
+                         'bestColorClash', 'totalSpins', 'currentStreak',
+                         'lastActiveDayEpoch', 'favoriteLaughIds', 'customWheelItems',
+                         'hapticsEnabled', 'darkModeOverride', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Record game result, spin, or reset stats
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'totalXp', 'gamesPlayed', 'bestTapBlitz',
+                           'bestMemoryMoves', 'bestQuizScore', 'bestColorClash',
+                           'totalSpins', 'currentStreak', 'lastActiveDayEpoch',
+                           'updatedAt'
+                         ]) ||
+                         // Action 2: Update preferences, favorites, or custom wheel
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'favoriteLaughIds', 'customWheelItems',
+                           'hapticsEnabled', 'darkModeOverride', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- /users/{userId}/gameSessions/{sessionId} : Immutable Round History ---
+      match /gameSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll(['gameId', 'score', 'xpEarned', 'createdAt']) &&
+                         incoming().keys().hasOnly(['gameId', 'score', 'xpEarned', 'createdAt']) &&
+                         isValidGameSession(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}

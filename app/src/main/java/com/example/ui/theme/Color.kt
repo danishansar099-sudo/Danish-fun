@@ -55,13 +55,3 @@ val WheelPalette = listOf(
     Color(0xFF18B87A),
     Color(0xFFFF7A00),
 )
-
-// Danish Hygge Cozy Palette
-val HyggeAmber = Color(0xFFD97736)
-val HyggeAmberSoft = Color(0xFFFFE9D6)
-val HyggeHearth = Color(0xFF7C3F1E)
-val HyggeSage = Color(0xFF5D806A)
-val HyggeSageSoft = Color(0xFFDDEBE1)
-val HyggeCandleGlow = Color(0xFFFFC86B)
-val HyggeEspresso = Color(0xFF2C201B)
-

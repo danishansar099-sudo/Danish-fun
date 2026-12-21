@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserArcadeProfile": {
+      "title": "User Arcade Profile",
+      "description": "Cloud-synced Danish Fun arcade stats, preferences, favorite laughs, and custom wheel slices owned by a single Google-authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path and request.auth.uid."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the user's own Trophy Vault (no email/PII stored)."
+        },
+        "totalXp": {
+          "type": "integer",
+          "description": "Total accumulated arcade XP."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total mini-game rounds completed."
+        },
+        "bestTapBlitz": {
+          "type": "integer",
+          "description": "Highest Tap Blitz score."
+        },
+        "bestMemoryMoves": {
+          "type": "integer",
+          "description": "Lowest move count to finish Memory Flip (0 means unplayed)."
+        },
+        "bestQuizScore": {
+          "type": "integer",
+          "description": "Highest Quick Quiz score (0 to 10)."
+        },
+        "bestColorClash": {
+          "type": "integer",
+          "description": "Highest Color Clash score."
+        },
+        "totalSpins": {
+          "type": "integer",
+          "description": "Total Fun Spin wheel spins."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Consecutive active play days."
+        },
+        "lastActiveDayEpoch": {
+          "type": "integer",
+          "description": "UTC epoch day index of last recorded activity."
+        },
+        "favoriteLaughIds": {
+          "type": "array",
+          "description": "Bounded list (max 100) of saved joke, riddle, or fun fact IDs."
+        },
+        "customWheelItems": {
+          "type": "array",
+          "description": "Bounded list (max 12) of user-defined wheel slice labels."
+        },
+        "hapticsEnabled": {
+          "type": "boolean",
+          "description": "Whether tactile haptic feedback is enabled."
+        },
+        "darkModeOverride": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "description": "Theme override preference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "totalXp",
+        "gamesPlayed",
+        "bestTapBlitz",
+        "bestMemoryMoves",
+        "bestQuizScore",
+        "bestColorClash",
+        "totalSpins",
+        "currentStreak",
+        "lastActiveDayEpoch",
+        "favoriteLaughIds",
+        "customWheelItems",
+        "hapticsEnabled",
+        "darkModeOverride",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameSession": {
+      "title": "Game Session Record",
+      "description": "Immutable record of a completed mini-game round under the owner's user profile.",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "enum": ["TAP_BLITZ", "MEMORY_FLIP", "QUICK_QUIZ", "COLOR_CLASH"],
+          "description": "Identifier of the mini-game played."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Round score or move count."
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP awarded for the round."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of round completion; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["gameId", "score", "xpEarned", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserArcadeProfile" },
+      "description": "Owner-only arcade profile storing cloud-synced scores, streak, favorites, custom wheel slices, and preferences."
+    },
+    "/users/{userId}/gameSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/GameSession" },
+      "description": "Owner-only immutable log of recent mini-game round results."
+    }
+  }
+}
